@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus Traffic Analyser</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- ── HEADER ─────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="logo">
+      <span class="logo-icon">⬡</span>
+      <div>
+        <div class="logo-title">Campus Traffic Analyser</div>
+        <div class="logo-sub">DSA — Graph Algorithms Visualiser</div>
+      </div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="stat-pill" id="stat-vehicles">
+      <span class="sp-label">Vehicles</span>
+      <span class="sp-val" id="tv">—</span>
+    </div>
+    <div class="stat-pill danger" id="stat-congested">
+      <span class="sp-label">Congested</span>
+      <span class="sp-val" id="cz">—</span>
+    </div>
+    <div class="scenario-group">
+      <select id="scenario-select">
+        <option value="normal">Normal Traffic</option>
+        <option value="morning_rush">Morning Rush</option>
+        <option value="convocation">Convocation Day</option>
+        <option value="free">Campus Free</option>
+      </select>
+      <button class="btn-primary" onclick="applyScenario()">Apply</button>
+      <button class="btn-ghost" onclick="randomise()">Randomise</button>
+    </div>
+  </div>
+</header>
+
+<!-- ── MAIN LAYOUT ───────────────────────────────────── -->
+<main class="layout">
+
+  <!-- LEFT: Graph Canvas -->
+  <section class="panel panel-graph">
+    <div class="panel-head">
+      <span class="panel-title">Campus Road Network</span>
+      <span class="panel-sub">Click any node for details</span>
+    </div>
+    <canvas id="graph-canvas"></canvas>
+    <div class="graph-legend">
+      <span class="leg-item"><span class="leg-dot free"></span>Free</span>
+      <span class="leg-item"><span class="leg-dot moderate"></span>Moderate</span>
+      <span class="leg-item"><span class="leg-dot congested"></span>Congested</span>
+      <span class="leg-item"><span class="leg-dot full"></span>Full</span>
+    </div>
+  </section>
+
+  <!-- RIGHT: Controls + Results -->
+  <aside class="sidebar">
+
+    <!-- Algorithm Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-tab="dijkstra">Dijkstra</button>
+      <button class="tab" data-tab="bfs">BFS</button>
+      <button class="tab" data-tab="scc">SCC</button>
+      <button class="tab" data-tab="parking">Parking</button>
+      <button class="tab" data-tab="floyd">Floyd-W</button>
+    </div>
+
+    <!-- ── TAB: Dijkstra ── -->
+    <div class="tab-content active" id="tab-dijkstra">
+      <div class="algo-header">
+        <div class="algo-name">Dijkstra's SSSP</div>
+        <div class="algo-complexity">O((V+E) log V)</div>
+      </div>
+      <p class="algo-desc">Finds the shortest congestion-weighted path from any gate to any parking zone.</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Source</label>
+          <select id="dijk-src"></select>
+        </div>
+        <div class="form-group">
+          <label>Destination</label>
+          <select id="dijk-dst"></select>
+        </div>
+      </div>
+      <button class="btn-primary full" onclick="runDijkstra()">▶ Find Shortest Path</button>
+      <div id="dijk-result" class="result-box hidden"></div>
+    </div>
+
+    <!-- ── TAB: BFS ── -->
+    <div class="tab-content" id="tab-bfs">
+      <div class="algo-header">
+        <div class="algo-name">BFS Congestion Sweep</div>
+        <div class="algo-complexity">O(V + E)</div>
+      </div>
+      <p class="algo-desc">Level-order traversal from a start gate — discovers all reachable zones and flags congested / at-risk ones.</p>
+      <div class="form-row">
+        <div class="form-group" style="flex:1">
+          <label>Start Node</label>
+          <select id="bfs-start"></select>
+        </div>
+      </div>
+      <button class="btn-primary full" onclick="runBFS()">▶ Run BFS Sweep</button>
+      <div id="bfs-result" class="result-box hidden"></div>
+    </div>
+
+    <!-- ── TAB: SCC ── -->
+    <div class="tab-content" id="tab-scc">
+      <div class="algo-header">
+        <div class="algo-name">Tarjan SCC — Loop Detection</div>
+        <div class="algo-complexity">O(V + E)</div>
+      </div>
+      <p class="algo-desc">DFS-based algorithm that finds Strongly Connected Components. SCCs with no exit edge are flagged as "loop traps" — dead-end cycles vehicles can't escape.</p>
+      <button class="btn-primary full" onclick="runSCC()">▶ Detect Loop Traps</button>
+      <div id="scc-result" class="result-box hidden"></div>
+    </div>
+
+    <!-- ── TAB: Parking ── -->
+    <div class="tab-content" id="tab-parking">
+      <div class="algo-header">
+        <div class="algo-name">Greedy Parking Allocator</div>
+        <div class="algo-complexity">O(log n) per allocation</div>
+      </div>
+      <p class="algo-desc">Greedily assigns the nearest available parking slot using a min-heap sorted by (Dijkstra distance + capacity penalty).</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Entry Gate</label>
+          <select id="park-from"></select>
+        </div>
+        <div class="form-group">
+          <label>Vehicle Type</label>
+          <select id="park-type">
+            <option value="4w">4-Wheeler</option>
+            <option value="2w">2-Wheeler</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-primary full" onclick="runParking()">▶ Allocate Slot</button>
+      <div id="park-result" class="result-box hidden"></div>
+    </div>
+
+    <!-- ── TAB: Floyd-Warshall ── -->
+    <div class="tab-content" id="tab-floyd">
+      <div class="algo-header">
+        <div class="algo-name">Floyd-Warshall (All-Pairs)</div>
+        <div class="algo-complexity">O(V³) — offline</div>
+      </div>
+      <p class="algo-desc">Computes shortest paths between every pair of nodes. Used for offline infrastructure planning and identifying bottleneck edges.</p>
+      <button class="btn-primary full" onclick="runFloyd()">▶ Compute Matrix</button>
+      <div id="floyd-result" class="result-box hidden"></div>
+    </div>
+
+    <!-- ── Zone Editor ── -->
+    <div class="zone-editor">
+      <div class="ze-title">Edit Zone Load</div>
+      <div class="form-row">
+        <div class="form-group" style="flex:1">
+          <label>Zone</label>
+          <select id="edit-node"></select>
+        </div>
+        <div class="form-group" style="width:90px">
+          <label>Vehicles</label>
+          <input type="number" id="edit-load" min="0" value="0">
+        </div>
+        <button class="btn-ghost" style="align-self:flex-end" onclick="updateLoad()">Set</button>
+      </div>
+    </div>
+
+  </aside>
+</main>
+
+<!-- ── NODE DETAIL POPUP ──────────────────────────────── -->
+<div id="node-popup" class="popup hidden">
+  <button class="popup-close" onclick="closePopup()">✕</button>
+  <div id="popup-content"></div>
+</div>
+<div id="popup-overlay" class="popup-overlay hidden" onclick="closePopup()"></div>
+
+<script src="{{ url_for('static', filename='js/graph.js') }}"></script>
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
